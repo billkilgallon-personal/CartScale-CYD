@@ -9,7 +9,9 @@
 scale_count_conversion_factor = 9611     # Manually calculated by measuring two known counts and weights 
 typ_zero_sensor_count = 837700           # Manually measured after platform built
 
+#
 # Function to get a fresh tare value
+#
     
 def get_sensor_tare_raw_counts(hx)->int :
     tare = 0
@@ -30,12 +32,15 @@ def get_sensor_tare_raw_counts(hx)->int :
 
     return tare
 
+#
 # Calculate tare pounds
+#
+
 def get_tare_lbs(dolly_tare_state, cart_tare_state) -> int :
 
     tare_lbs = 0 
-    dolly_lbs = 15
-    cart_lbs = 45
+    dolly_lbs = 18
+    cart_lbs = 53
 
     if dolly_tare_state:
         tare_lbs += dolly_lbs
@@ -291,6 +296,8 @@ print('Tare Lbs: ' + str(tare_lbs))
 # Refresh Tare Button state
 paint_tare_button('READY', mylcd)
 
+lastshown = 9999
+
 while True:
     
     #
@@ -302,7 +309,7 @@ while True:
 
     # Read raw data
     current_sensor_counts = hx.read()
-    print('Raw sensor counts: ' + str(current_sensor_counts))
+    # print('Raw sensor counts: ' + str(current_sensor_counts))
 
     # Convert to lbs
     pounds = sensor_lbs(tare_count, current_sensor_counts)
@@ -314,14 +321,19 @@ while True:
     if pounds < 0 :
         pounds = 0
 
-    # Display the reading on the display (320x480)
-    # display_number(mylcd, number: int, position_x : int, position_y : int, char_x_width : int, char_y_height : int, color)
+    if lastshown != pounds :
+    
+        # Display the reading on the display (320x480)
+        # display_number(mylcd, number: int, position_x : int, position_y : int, char_x_width : int, char_y_height : int, color)
 
-    # Erase old number (8 erases all segments in the digit)
-    display_number(mylcd, 888, digits_x_pos, digits_y_pos, digit_width, digit_height, BLACK)
+        # Erase old number (8 erases all segments in the digit)
+        display_number(mylcd, 888, digits_x_pos, digits_y_pos, digit_width, digit_height, BLACK)
 
-    # Draw new number
-    display_number(mylcd, pounds, digits_x_pos, digits_y_pos, digit_width, digit_height, RED)
+        # Draw new number
+        display_number(mylcd, pounds, digits_x_pos, digits_y_pos, digit_width, digit_height, RED)
+
+        lastshown = pounds
+
 
     # print('Displayed ' + str(pounds))
 
@@ -334,12 +346,12 @@ while True:
 
     while True :
 
-        # Instead of just delay, we will read the touch screen here while the number
-        # shows for a bit (it has pretty bad flicker when updating, it is a really slow display)
-        # 5 reads is about a second.  The touch screen is slow also.
+        # Hover nervously looking for screen touches for more time than
+        # spend displaying numbers, which is slow and makes the buttons non
+        # responsive.
 
         loopcount += 1
-        if loopcount > 45 :
+        if loopcount > 50 :
             break
 
         if mytouch.Touch_Pressed(coord, 200) :
